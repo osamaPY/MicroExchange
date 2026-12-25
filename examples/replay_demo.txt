@@ -1,0 +1,7 @@
+# prices are integer ticks
+limit 1 sell 10100 10
+limit 2 sell 10000 5
+limit 3 buy 9900 8
+limit 4 buy 10100 16
+market 5 sell 3
+cancel 2
