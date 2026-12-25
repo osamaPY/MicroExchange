@@ -1,0 +1,9 @@
+build/
+cmake-build-*/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+.idea/
+CMakeLists.txt.user
