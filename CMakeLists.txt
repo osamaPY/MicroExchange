@@ -16,6 +16,7 @@ else()
 endif()
 
 add_library(microexchange src/order_book.cpp src/replay.cpp)
+set_target_properties(microexchange PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(microexchange PUBLIC include)
 target_compile_options(microexchange PRIVATE ${MICROEXCHANGE_WARNINGS})
 
