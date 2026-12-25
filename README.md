@@ -12,8 +12,10 @@ stays exact with no floating point.
   stays unfilled.
 - `OrderBook::cancel_order`: removes an active order by id.
 - `OrderBook::best_bid`, `best_ask`, and `levels`: read a snapshot of the book.
+- `replay_events` and the `microexchange_replay` tool: run a text event log
+  through a fresh book and print each trade, result, and cancel.
 - A GoogleTest suite covering price priority, time priority, partial fills,
-  cancels, validation, and a mixed-flow invariant check.
+  cancels, validation, replay parsing, and a mixed-flow invariant check.
 
 ## Matching rules
 
@@ -39,6 +41,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ./build/microexchange_demo
+./build/microexchange_replay < examples/replay_demo.txt
 ```
 
 Pass `-DMICROEXCHANGE_BUILD_TESTS=OFF` to skip the test suite and the
@@ -58,9 +61,37 @@ bid 10100 x 1
 bid 9900 x 8
 ```
 
+## Replay format
+
+`microexchange_replay` reads newline-separated events from stdin and runs them
+through a fresh order book:
+
+```text
+limit <id> <buy|sell> <price> <qty>
+market <id> <buy|sell> <qty>
+cancel <id>
+```
+
+Blank lines and lines starting with `#` are ignored. Each event prints its
+trades and result line, or `cancel id=<id> ok=<0|1>`. A malformed line or an
+invalid order stops the replay with a `std::runtime_error` naming the line
+number. Running the same input again produces the same output.
+
+`examples/replay_demo.txt` prints:
+
+```text
+trade resting=2 incoming=4 price=10000 qty=5
+trade resting=1 incoming=4 price=10100 qty=10
+result filled=15 resting=1 cancelled=0
+trade resting=4 incoming=5 price=10100 qty=1
+trade resting=3 incoming=5 price=9900 qty=2
+result filled=3 resting=0 cancelled=0
+cancel id=2 ok=0
+```
+
 ## Limits
 
 - Single-threaded; the book is not thread-safe.
 - Only limit and market orders are supported. There are no IOC/FOK, stop, or
   hidden orders yet.
-- No replay format, Python bindings, or latency benchmarks yet.
+- No Python bindings or latency benchmarks yet.

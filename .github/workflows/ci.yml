@@ -17,3 +17,5 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: demo
         run: ./build/microexchange_demo
+      - name: replay
+        run: ./build/microexchange_replay < examples/replay_demo.txt

@@ -15,13 +15,17 @@ else()
     set(MICROEXCHANGE_WARNINGS "")
 endif()
 
-add_library(microexchange src/order_book.cpp)
+add_library(microexchange src/order_book.cpp src/replay.cpp)
 target_include_directories(microexchange PUBLIC include)
 target_compile_options(microexchange PRIVATE ${MICROEXCHANGE_WARNINGS})
 
 add_executable(microexchange_demo examples/demo.cpp)
 target_link_libraries(microexchange_demo PRIVATE microexchange)
 target_compile_options(microexchange_demo PRIVATE ${MICROEXCHANGE_WARNINGS})
+
+add_executable(microexchange_replay examples/replay.cpp)
+target_link_libraries(microexchange_replay PRIVATE microexchange)
+target_compile_options(microexchange_replay PRIVATE ${MICROEXCHANGE_WARNINGS})
 
 option(MICROEXCHANGE_BUILD_TESTS "Build the test suite" ON)
 if(MICROEXCHANGE_BUILD_TESTS)
@@ -33,7 +37,7 @@ if(MICROEXCHANGE_BUILD_TESTS)
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googletest)
 
-    add_executable(microexchange_tests tests/test_order_book.cpp)
+    add_executable(microexchange_tests tests/test_order_book.cpp tests/test_replay.cpp)
     target_link_libraries(microexchange_tests PRIVATE microexchange GTest::gtest_main)
     target_compile_options(microexchange_tests PRIVATE ${MICROEXCHANGE_WARNINGS})
     add_test(NAME microexchange_tests COMMAND microexchange_tests)
