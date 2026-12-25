@@ -18,6 +18,7 @@ stays exact with no floating point.
   cancels, validation, replay parsing, and a mixed-flow invariant check.
 - A latency benchmark for resting adds, cancels, crossing limits, and market
   sweeps.
+- Optional pybind11 Python bindings for the order book and replay parser.
 
 ## Matching rules
 
@@ -36,7 +37,8 @@ stays exact with no floating point.
 ## Build and test
 
 Needs CMake 3.20+ and a C++20 compiler. The tests fetch GoogleTest v1.14.0
-through CMake `FetchContent`, so the first configure needs network access.
+through CMake `FetchContent`, and the optional Python bindings fetch pybind11
+v2.13.6 the same way, so the first configure needs network access.
 
 ```powershell
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -49,7 +51,9 @@ ctest --test-dir build --output-on-failure
 
 Pass `-DMICROEXCHANGE_BUILD_TESTS=OFF` to skip the test suite and the
 GoogleTest download, and `-DMICROEXCHANGE_BUILD_BENCHMARKS=OFF` to skip the
-benchmark executable.
+benchmark executable. The Python bindings are off by default; build them with
+`-DMICROEXCHANGE_BUILD_PYTHON=ON` (needs Python 3 headers and a development
+install, and downloads pybind11 through `FetchContent`).
 
 ## Benchmarks
 
@@ -118,9 +122,37 @@ result filled=3 resting=0 cancelled=0
 cancel id=2 ok=0
 ```
 
+## Python bindings
+
+Build with `-DMICROEXCHANGE_BUILD_PYTHON=ON` to get the `microexchange` module
+in `build/python`. Run the Python tests and a quick example:
+
+```powershell
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMICROEXCHANGE_BUILD_PYTHON=ON
+cmake --build build --parallel
+python -m unittest discover -s python/tests -v
+```
+
+`python/tests` imports the module, so set `PYTHONPATH=build/python` on Linux or
+`set PYTHONPATH=build\python` on Windows first. The bindings are a thin wrapper
+around the C++ API: `OrderBook`, `Side`, `Trade`, `Level`, and `MatchResult`
+mirror the types above, invalid orders raise `ValueError`, and `replay_text`
+runs an event log and returns its output (or raises `RuntimeError` with the
+line number).
+
+```python
+from microexchange import OrderBook, Side
+
+book = OrderBook()
+book.add_limit_order(1, Side.Sell, 100, 5)
+result = book.add_limit_order(2, Side.Buy, 100, 8)
+print(result.filled, result.resting, book.best_bid())
+# 5 3 100
+```
+
 ## Limits
 
 - Single-threaded; the book is not thread-safe.
 - Only limit and market orders are supported. There are no IOC/FOK, stop, or
   hidden orders yet.
-- No Python bindings yet.
+- The Python bindings cover the order book and text replay only.
