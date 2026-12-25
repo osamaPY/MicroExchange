@@ -5,7 +5,7 @@
 #include <iterator>
 #include <random>
 #include <stdexcept>
-#include <unordered_set>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -337,18 +337,20 @@ TEST(OrderBook, MixedFlowKeepsBookUncrossedAndQuantitiesConserved) {
     std::uniform_int_distribution<int> kind_dist(0, 9);
     std::uniform_int_distribution<int> cancel_dist(0, 9);
 
-    std::unordered_set<OrderId> active;
+    std::unordered_map<OrderId, Quantity> resting_remaining;
     OrderId next_id = 1;
     Quantity traded_volume = 0;
 
     for (int step = 0; step < 2000; ++step) {
-        if (!active.empty() && cancel_dist(rng) == 0) {
-            const std::size_t index = static_cast<std::size_t>(rng()) % active.size();
-            auto it = active.begin();
+        if (!resting_remaining.empty() && cancel_dist(rng) == 0) {
+            const std::size_t index =
+                static_cast<std::size_t>(rng()) % resting_remaining.size();
+            auto it = resting_remaining.begin();
             std::advance(it, static_cast<std::ptrdiff_t>(index));
-            const OrderId id = *it;
-            active.erase(it);
+            const OrderId id = it->first;
+            resting_remaining.erase(it);
             EXPECT_TRUE(book.cancel_order(id));
+            EXPECT_EQ(book.active_order_count(), resting_remaining.size());
             continue;
         }
 
@@ -363,18 +365,37 @@ TEST(OrderBook, MixedFlowKeepsBookUncrossedAndQuantitiesConserved) {
         Quantity trade_volume = 0;
         for (const Trade& trade : result.trades) {
             EXPECT_GT(trade.quantity, 0u);
+            auto resting_it = resting_remaining.find(trade.resting_order_id);
+            ASSERT_NE(resting_it, resting_remaining.end());
+            ASSERT_GE(resting_it->second, trade.quantity);
+            resting_it->second -= trade.quantity;
+            if (resting_it->second == 0) {
+                resting_remaining.erase(resting_it);
+            }
             trade_volume += trade.quantity;
         }
         EXPECT_EQ(trade_volume, result.filled);
         EXPECT_EQ(result.filled + result.resting + result.cancelled, quantity);
         if (result.resting != 0) {
-            active.insert(id);
+            resting_remaining.emplace(id, result.resting);
         }
         traded_volume += result.filled;
         if (book.best_bid().has_value() && book.best_ask().has_value()) {
             EXPECT_LT(*book.best_bid(), *book.best_ask());
         }
-        EXPECT_EQ(book.active_order_count(), active.size());
+        Quantity book_quantity = 0;
+        for (const Level& level : book.levels(Side::Buy)) {
+            book_quantity += level.quantity;
+        }
+        for (const Level& level : book.levels(Side::Sell)) {
+            book_quantity += level.quantity;
+        }
+        Quantity expected_quantity = 0;
+        for (const auto& entry : resting_remaining) {
+            expected_quantity += entry.second;
+        }
+        EXPECT_EQ(book_quantity, expected_quantity);
+        EXPECT_EQ(book.active_order_count(), resting_remaining.size());
     }
 
     EXPECT_GT(traded_volume, 0u);
