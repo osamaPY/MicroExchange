@@ -66,6 +66,16 @@ with `std::chrono::steady_clock`; book setup happens outside the timed region.
 Numbers depend on the machine and build type, so always build with
 `-DCMAKE_BUILD_TYPE=Release` before comparing.
 
+Sample output from a GitHub Actions Ubuntu runner:
+
+```text
+single-op latency (5000 samples):
+add_limit_resting      p50=   50 ns  p95=   60 ns  p99=   81 ns
+cancel_order           p50=   30 ns  p95=   40 ns  p99=   41 ns
+match_limit_order      p50=  300 ns  p95=  340 ns  p99=  371 ns
+market_order_sweep     p50=  291 ns  p95=  340 ns  p99=  381 ns
+```
+
 ## Example
 
 The demo puts a few resting orders on the book, then sends a buy limit order
