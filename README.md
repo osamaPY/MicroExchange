@@ -16,6 +16,8 @@ stays exact with no floating point.
   through a fresh book and print each trade, result, and cancel.
 - A GoogleTest suite covering price priority, time priority, partial fills,
   cancels, validation, replay parsing, and a mixed-flow invariant check.
+- A latency benchmark for resting adds, cancels, crossing limits, and market
+  sweeps.
 
 ## Matching rules
 
@@ -42,10 +44,27 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ./build/microexchange_demo
 ./build/microexchange_replay < examples/replay_demo.txt
+./build/microexchange_bench
 ```
 
 Pass `-DMICROEXCHANGE_BUILD_TESTS=OFF` to skip the test suite and the
-GoogleTest download.
+GoogleTest download, and `-DMICROEXCHANGE_BUILD_BENCHMARKS=OFF` to skip the
+benchmark executable.
+
+## Benchmarks
+
+`microexchange_bench` prints p50/p95/p99 single-operation latency for four
+scenarios:
+
+- `add_limit_resting`: add a non-crossing buy limit to a book with 99 bid levels
+- `cancel_order`: cancel an order resting behind 100 bid levels
+- `match_limit_order`: a buy limit that sweeps 10 ask levels
+- `market_order_sweep`: a market buy that sweeps 10 ask levels
+
+Every operation runs on a freshly built book. Latency is sampled 5000 times
+with `std::chrono::steady_clock`; book setup happens outside the timed region.
+Numbers depend on the machine and build type, so always build with
+`-DCMAKE_BUILD_TYPE=Release` before comparing.
 
 ## Example
 
@@ -94,4 +113,4 @@ cancel id=2 ok=0
 - Single-threaded; the book is not thread-safe.
 - Only limit and market orders are supported. There are no IOC/FOK, stop, or
   hidden orders yet.
-- No Python bindings or latency benchmarks yet.
+- No Python bindings yet.
