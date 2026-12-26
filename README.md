@@ -12,12 +12,16 @@ stays exact with no floating point.
   stays unfilled.
 - `OrderBook::cancel_order`: removes an active order by id.
 - `OrderBook::best_bid`, `best_ask`, and `levels`: read a snapshot of the book.
+- `ArrayOrderBook`: a second implementation with the same matching rules and
+  validation that keeps each side as a sorted vector of price levels, used for
+  the data-structure comparison below.
 - `replay_events` and the `microexchange_replay` tool: run a text event log
   through a fresh book and print each trade, result, and cancel.
 - A GoogleTest suite covering price priority, time priority, partial fills,
-  cancels, validation, replay parsing, and a mixed-flow invariant check.
+  cancels, validation, replay parsing, a mixed-flow invariant check, and parity
+  between the two order book implementations.
 - A latency benchmark for resting adds, cancels, crossing limits, and market
-  sweeps.
+  sweeps on both books.
 - Optional pybind11 Python bindings for the order book and replay parser.
 
 ## Matching rules
@@ -57,11 +61,12 @@ install, and downloads pybind11 through `FetchContent`).
 
 ## Benchmarks
 
-`microexchange_bench` prints p50/p95/p99 single-operation latency for four
-scenarios:
+`microexchange_bench` prints p50/p95/p99 single-operation latency for both
+order book implementations in five scenarios:
 
 - `add_limit_resting`: add a non-crossing buy limit to a book with 99 bid levels
 - `cancel_order`: cancel an order resting behind 100 bid levels
+- `cancel_deep_level`: cancel one order in a level that holds 100 resting orders
 - `match_limit_order`: a buy limit that sweeps 10 ask levels
 - `market_order_sweep`: a market buy that sweeps 10 ask levels
 
@@ -74,11 +79,42 @@ Sample output from a GitHub Actions Ubuntu runner:
 
 ```text
 single-op latency (5000 samples):
-add_limit_resting      p50=   50 ns  p95=   60 ns  p99=   81 ns
-cancel_order           p50=   30 ns  p95=   40 ns  p99=   41 ns
-match_limit_order      p50=  300 ns  p95=  340 ns  p99=  371 ns
-market_order_sweep     p50=  291 ns  p95=  340 ns  p99=  381 ns
+OrderBook (std::map levels + std::list orders):
+  add_limit_resting      p50=   50 ns  p95=   60 ns  p99=   61 ns
+  cancel_order           p50=   40 ns  p95=   40 ns  p99=   41 ns
+  cancel_deep_level      p50=   30 ns  p95=   31 ns  p99=   40 ns
+  match_limit_order      p50=  290 ns  p95=  330 ns  p99=  360 ns
+  market_order_sweep     p50=  290 ns  p95=  301 ns  p99=  311 ns
+ArrayOrderBook (sorted vector levels + std::deque orders):
+  add_limit_resting      p50=  110 ns  p95=  150 ns  p99=  180 ns
+  cancel_order           p50=  170 ns  p95=  200 ns  p99=  210 ns
+  cancel_deep_level      p50=   70 ns  p95=   71 ns  p99=   90 ns
+  match_limit_order      p50=  481 ns  p95=  521 ns  p99=  561 ns
+  market_order_sweep     p50=  481 ns  p95=  541 ns  p99=  661 ns
 ```
+
+## Data structure comparison
+
+`ArrayOrderBook` (`include/microexchange/array_order_book.hpp`) keeps each side
+as a sorted `std::vector` of price levels with the best price at index 0, and
+each level holds a `std::deque` of orders. `OrderBook` uses `std::map` levels,
+`std::list` order queues, and an `unordered_map` from order id to list
+iterator. Both classes share the same validation and matching rules, and a
+randomized test checks that they produce the same trades, results, and
+snapshots.
+
+The trade-off:
+
+- best price is the front of the vector, and finding a level is a binary search
+  over contiguous memory
+- adding or removing a price level shifts the vector, and cancelling an order
+  scans the orders resting at that price for its id
+- the map book pays tree and node allocation costs per level, but cancelling an
+  order is O(1) once its id is found
+
+In the benchmark above the map book was faster in every scenario. That is one
+fixed single-threaded workload on one machine, so it is not a general verdict
+on the two layouts, just a baseline to start from.
 
 ## Example
 
