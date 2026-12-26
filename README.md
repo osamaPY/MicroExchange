@@ -1,5 +1,7 @@
 # MicroExchange
 
+Order book viewer demo: <https://osamapy.github.io/MicroExchange/>
+
 A small C++20 limit order book and matching engine with price-time priority.
 Prices are integer ticks and quantities are unsigned integers, so matching
 stays exact with no floating point.
@@ -23,6 +25,8 @@ stays exact with no floating point.
 - A latency benchmark for resting adds, cancels, crossing limits, and market
   sweeps on both books.
 - Optional pybind11 Python bindings for the order book and replay parser.
+- A small static HTML viewer that steps through a replay log and shows the
+  book ladder and trades after each event.
 
 ## Matching rules
 
@@ -186,9 +190,29 @@ print(result.filled, result.resting, book.best_bid())
 # 5 3 100
 ```
 
+## Order book viewer
+
+`python/view_book.py` replays an event log through the Python bindings and
+writes a single self-contained HTML page. Prev/next/play steps through the
+events; each step shows the command, trades, result line, and a depth ladder
+of the resting bids and asks.
+
+```powershell
+$env:PYTHONPATH = "build/python"
+python python/view_book.py examples/replay_demo.txt -o book.html
+```
+
+The committed page at `docs/index.html` (and the live link at the top) is the
+output for `examples/replay_demo.txt`; the Python tests check that it matches a
+fresh replay. `replay_trace` and `render_html` in `view_book.py` are importable
+if you want the step data as plain dicts or a custom page. The ladder shows at
+most 12 levels per side and notes when more are hidden.
+
 ## Limits
 
 - Single-threaded; the book is not thread-safe.
 - Only limit and market orders are supported. There are no IOC/FOK, stop, or
   hidden orders yet.
 - The Python bindings cover the order book and text replay only.
+- The viewer needs the compiled Python bindings to replay a log, and it renders
+  one static page per log rather than updating live.

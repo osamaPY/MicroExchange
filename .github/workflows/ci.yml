@@ -23,6 +23,8 @@ jobs:
       - name: replay
         run: ./build/microexchange_replay < examples/replay_demo.txt
       - name: python bindings
-        run: PYTHONPATH=build/python python -m unittest discover -s python/tests -v
+        run: PYTHONPATH=build/python:python python -m unittest discover -s python/tests -v
+      - name: viewer
+        run: PYTHONPATH=build/python python python/view_book.py examples/replay_demo.txt -o /tmp/book.html
       - name: benchmark
         run: ./build/microexchange_bench
