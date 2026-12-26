@@ -4,6 +4,8 @@
 #include <iterator>
 #include <stdexcept>
 
+#include "order_validation.hpp"
+
 namespace microexchange {
 namespace {
 
@@ -40,18 +42,10 @@ Quantity match_incoming(OppositeBook& opposite, OrderId incoming_id, Quantity qu
 }  // namespace
 
 MatchResult OrderBook::add_limit_order(OrderId id, Side side, Price price, Quantity quantity) {
-    if (id == 0) {
-        throw std::invalid_argument("order id must be non-zero");
-    }
-    if (price <= 0) {
-        throw std::invalid_argument("limit price must be positive");
-    }
-    if (quantity == 0) {
-        throw std::invalid_argument("quantity must be positive");
-    }
-    if (locations_.find(id) != locations_.end()) {
-        throw std::invalid_argument("order id is already active");
-    }
+    detail::validate_order_id(id);
+    detail::validate_limit_price(price);
+    detail::validate_quantity(quantity);
+    detail::validate_id_not_active(locations_, id);
 
     MatchResult result;
     Quantity remaining = quantity;
@@ -77,15 +71,9 @@ MatchResult OrderBook::add_limit_order(OrderId id, Side side, Price price, Quant
 }
 
 MatchResult OrderBook::add_market_order(OrderId id, Side side, Quantity quantity) {
-    if (id == 0) {
-        throw std::invalid_argument("order id must be non-zero");
-    }
-    if (quantity == 0) {
-        throw std::invalid_argument("quantity must be positive");
-    }
-    if (locations_.find(id) != locations_.end()) {
-        throw std::invalid_argument("order id is already active");
-    }
+    detail::validate_order_id(id);
+    detail::validate_quantity(quantity);
+    detail::validate_id_not_active(locations_, id);
 
     MatchResult result;
     Quantity remaining = quantity;
