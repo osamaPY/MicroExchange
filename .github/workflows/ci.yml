@@ -9,8 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMICROEXCHANGE_BUILD_PYTHON=ON
       - name: build
         run: cmake --build build --parallel
       - name: test
@@ -19,5 +22,7 @@ jobs:
         run: ./build/microexchange_demo
       - name: replay
         run: ./build/microexchange_replay < examples/replay_demo.txt
+      - name: python bindings
+        run: PYTHONPATH=build/python python -m unittest discover -s python/tests -v
       - name: benchmark
         run: ./build/microexchange_bench

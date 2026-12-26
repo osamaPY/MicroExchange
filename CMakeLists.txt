@@ -16,6 +16,7 @@ else()
 endif()
 
 add_library(microexchange src/order_book.cpp src/replay.cpp)
+set_target_properties(microexchange PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(microexchange PUBLIC include)
 target_compile_options(microexchange PRIVATE ${MICROEXCHANGE_WARNINGS})
 
@@ -48,4 +49,23 @@ if(MICROEXCHANGE_BUILD_BENCHMARKS)
     add_executable(microexchange_bench benchmarks/bench_order_book.cpp)
     target_link_libraries(microexchange_bench PRIVATE microexchange)
     target_compile_options(microexchange_bench PRIVATE ${MICROEXCHANGE_WARNINGS})
+endif()
+
+option(MICROEXCHANGE_BUILD_PYTHON "Build the Python bindings" OFF)
+if(MICROEXCHANGE_BUILD_PYTHON)
+    include(FetchContent)
+    FetchContent_Declare(
+        pybind11
+        URL https://github.com/pybind/pybind11/archive/refs/tags/v2.13.6.tar.gz
+    )
+    FetchContent_MakeAvailable(pybind11)
+
+    pybind11_add_module(microexchange_py python/bindings.cpp)
+    target_link_libraries(microexchange_py PRIVATE microexchange)
+    target_compile_options(microexchange_py PRIVATE ${MICROEXCHANGE_WARNINGS})
+    set_target_properties(microexchange_py PROPERTIES
+        OUTPUT_NAME "microexchange"
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/python"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/python"
+    )
 endif()
