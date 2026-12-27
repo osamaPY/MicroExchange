@@ -129,56 +129,36 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
 <style>
   :root {
     color-scheme: light;
-    --ink: #1f2328;
-    --muted: #656d76;
-    --line: #d0d7de;
-    --panel: #f6f8fa;
-    --bid: #1a7f37;
-    --bid-bar: #b9e6c5;
-    --ask: #b23a3a;
-    --ask-bar: #f3c6c6;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    color: var(--ink);
+    color: #111111;
     background: #ffffff;
     line-height: 1.45;
   }
-  main { max-width: 860px; margin: 0 auto; padding: 28px 20px 48px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em;
-       color: var(--muted); margin: 0 0 8px; font-weight: 600; }
-  .sub { margin: 0 0 20px; color: var(--muted); }
+  main { max-width: 820px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  h2 { font-size: 1rem; margin: 20px 0 6px; }
+  .sub { margin: 0 0 16px; color: #555555; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
           font-size: 0.9rem; }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
               margin-bottom: 14px; }
   button {
     font: inherit;
-    padding: 5px 12px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel);
-    color: var(--ink);
+    padding: 4px 10px;
+    border: 1px solid #999999;
+    background: #ffffff;
+    color: #111111;
     cursor: pointer;
   }
-  button:hover:not(:disabled) { background: #eaeef2; }
+  button:hover:not(:disabled) { background: #f0f0f0; }
   button:disabled { opacity: 0.5; cursor: default; }
   input[type="range"] { flex: 1 1 180px; min-width: 120px; }
-  #counter { min-width: 92px; color: var(--muted); }
-  .event {
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-bottom: 16px;
-    background: var(--panel);
-  }
-  #outcome { color: var(--muted); margin-top: 2px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
-  .panel { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  #counter { min-width: 92px; color: #555555; }
+  #outcome { color: #555555; }
   .row {
     display: grid;
     grid-template-columns: 76px 1fr 64px;
@@ -188,27 +168,27 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
   }
   .row .price, .row .qty { font-variant-numeric: tabular-nums; }
   .row .qty { text-align: right; }
-  .bar-track { height: 14px; background: var(--panel); border-radius: 3px; }
-  .bar { height: 100%; border-radius: 3px; }
-  .ask .price { color: var(--ask); }
-  .ask .bar { background: var(--ask-bar); }
-  .bid .price { color: var(--bid); }
-  .bid .bar { background: var(--bid-bar); }
+  .bar-track { height: 14px; background: #f0f0f0; }
+  .bar { height: 100%; }
+  .ask .price { color: #a33a3a; }
+  .ask .bar { background: #e6b8b8; }
+  .bid .price { color: #1a7f37; }
+  .bid .bar { background: #b9e6c5; }
   .spread {
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
+    border-top: 1px solid #d0d0d0;
+    border-bottom: 1px solid #d0d0d0;
     margin: 4px 0;
     padding: 4px 0;
-    color: var(--muted);
+    color: #555555;
     display: grid;
     grid-template-columns: 76px 1fr 64px;
     gap: 8px;
   }
-  .note { color: var(--muted); font-size: 0.85rem; padding: 4px 0; }
-  #trades { list-style: none; padding: 0; margin: 0 0 16px; }
-  #trades li { padding: 2px 0; border-bottom: 1px solid var(--panel); }
-  #trades .empty { color: var(--muted); }
-  #bookmeta { color: var(--muted); }
+  .note { color: #555555; font-size: 0.85rem; padding: 4px 0; }
+  #trades { list-style: none; padding: 0; margin: 0; }
+  #trades li { padding: 2px 0; border-bottom: 1px solid #eeeeee; }
+  #trades .empty { color: #555555; }
+  #bookmeta { color: #555555; }
 </style>
 </head>
 <body>
@@ -224,23 +204,17 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
     <span id="counter" class="mono"></span>
   </section>
 
-  <section class="event">
-    <div id="command" class="mono"></div>
-    <div id="outcome" class="mono"></div>
-  </section>
+  <div id="command" class="mono"></div>
+  <div id="outcome" class="mono"></div>
 
-  <section class="grid">
-    <div class="panel">
-      <h2>order book</h2>
-      <div id="ladder" class="mono"></div>
-    </div>
-    <div class="panel">
-      <h2>trades this step</h2>
-      <ul id="trades" class="mono"></ul>
-      <h2>book state</h2>
-      <div id="bookmeta" class="mono"></div>
-    </div>
-  </section>
+  <h2>Order book</h2>
+  <div id="ladder" class="mono"></div>
+
+  <h2>Trades this step</h2>
+  <ul id="trades" class="mono"></ul>
+
+  <h2>Book state</h2>
+  <div id="bookmeta" class="mono"></div>
 </main>
 <script id="trace" type="application/json">__TRACE__</script>
 <script>
