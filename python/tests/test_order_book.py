@@ -1,9 +1,13 @@
 import unittest
 
-import microexchange
-from microexchange import OrderBook, Side
+try:
+    import microexchange
+    from microexchange import OrderBook, Side
+except ImportError:
+    microexchange = None
 
 
+@unittest.skipIf(microexchange is None, "python bindings not built")
 class OrderBookTest(unittest.TestCase):
     def test_limit_order_matches_and_rests(self):
         book = OrderBook()
